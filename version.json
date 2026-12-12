@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "0.9.0-zad-review",
-  "notes": "مواقيت الصلاة بشاشة اليوم والأسبوع، القبلة ببوصلة الهاتف، تنزيل كل سورة من زرها، والتلاوات من مصحف mp3quran بجودة أعلى تعمل دون إنترنت بعد تنزيلها.",
-  "sha256": "58908ddd1fb180981d8353abe0f7d89def265cfa59e95256005bd1512f5d0b57",
-  "size": 4463649,
-  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v30.apk"
+  "versionCode": 31,
+  "versionName": "0.9.1-zad-review",
+  "notes": "شريط سفلي واحد بخمس وجهات، شاشة مواقيت تحسب وقتك من موقعك لا من ساعة الهاتف وتعرض أسبوعك، القبلة ببوصلة الهاتف، مشغل جديد بتزامن الكلمات والانتقال التلقائي بين السور، بطاقة الورد اليومي وموضع القراءة، تنزيل كل سورة من زرها، وتلاوات mp3quran تعمل دون إنترنت بعد تنزيلها.",
+  "sha256": "0d35f4a1de40247d887de1918dbe9c09403c968155cdefc49255feca039164d9",
+  "size": 4467745,
+  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v31.apk"
 }
