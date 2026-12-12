@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "0.8.0-zad-review",
-  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v29.apk",
-  "sha256": "dd16721c8f17ae1e4063016510a7eab612239716e0165edffe3a1c228fe312cf",
+  "versionCode": 30,
+  "versionName": "0.9.0-zad-review",
+  "notes": "مواقيت الصلاة بشاشة اليوم والأسبوع، القبلة ببوصلة الهاتف، تنزيل كل سورة من زرها، والتلاوات من مصحف mp3quran بجودة أعلى تعمل دون إنترنت بعد تنزيلها.",
+  "sha256": "58908ddd1fb180981d8353abe0f7d89def265cfa59e95256005bd1512f5d0b57",
   "size": 4463649,
-  "notes": "واجهة مشغل جديدة، ظهور الكلمات مع التلاوة، الانتقال للسورة التالية تلقائيًا، التفسير الميسر، وزر تحديث داخل التطبيق. التلاوات تُنزَّل مرة واحدة وتبقى مع التحديثات."
+  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v30.apk"
 }
