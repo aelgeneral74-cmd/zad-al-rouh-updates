@@ -1,8 +1,8 @@
 {
-  "versionCode": 33,
-  "versionName": "0.9.3-zad-review",
+  "versionCode": 34,
+  "versionName": "0.9.4-zad-review",
   "notes": "• شريط تحت فيه خمس أزرار: القرآن، المواقيت، القبلة، الأذكار، الإعدادات\n• المواقيت تتحسب من موقعك على الهاتف مش من ساعة الجهاز، ومعاها جدول الأسبوع\n• تنبيه في وقت كل صلاة، من غير إنترنت\n• القبلة ببوصلة الهاتف، والكعبة باينة في اتجاهها\n• الكلمات تنوّر مع التلاوة، والسورة اللي بعدها تبدأ لوحدها\n• ورد يومي وعلامة لآخر موضع وقفت عنده\n• تنزيل أي سورة من الزر اللي جانبها، وتشتغل بدون نت\n• القبلة تفتح من غير ما التطبيق يقفل\n• تنبيه الأذان في المواقيت، وجاهز لتسجيل الأذان\n• عناوين الإعدادات باينة في الوضع الداكن",
-  "sha256": "cc7680d41cce295bfdd33ba0d8cd0ad83070fc64cf678373b5cf9082652d1ae5",
+  "sha256": "486151ee120e748a97814f9c3e78cf159974f874db8f339e4343accbd0289ea4",
   "size": 4475937,
-  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v33.apk"
+  "apkUrl": "https://raw.githubusercontent.com/aelgeneral74-cmd/zad-al-rouh-updates/main/zad-al-rouh-v34.apk"
 }
