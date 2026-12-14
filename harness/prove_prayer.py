@@ -1,39 +1,41 @@
 """Prove the prayer-times screen computes on an installed APK.
 
-Opens the app, reaches the prayer screen (by its nav label, or by tapping the
-second slot of the bottom bar when the accessibility tree has no label), then
-asserts the screen shows the calculation method, all five prayers and clock
-times, with neither failure string. Writes its own dumps and screenshots and
-exits non-zero when the screen is still empty.
+Sets a phone-sized screen, opens the app, reaches the prayer screen, uses the
+phone's location the way a user would, then asserts the screen names the
+calculation method and shows all five prayers with clock times. Writes its
+dumps, a screenshot and the logcat into shots/, and prints what it saw so a
+failure is readable from the run log.
 """
+import pathlib
 import re
 import subprocess
 import sys
 import time
-import pathlib
 
 SHOTS = pathlib.Path('shots')
 SHOTS.mkdir(exist_ok=True)
+PKG = 'com.quran.trial'
 
 
-def adb(*args, timeout=120):
-    p = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
-    return p.stdout
+def adb(*args, timeout=180):
+    try:
+        p = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+        return p.stdout
+    except Exception as e:  # noqa: BLE001
+        return 'ADB_ERROR %r' % (e,)
 
 
 def dump(name):
     adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml')
     xml = adb('shell', 'cat', '/sdcard/ui.xml')
     (SHOTS / name).write_text(xml, encoding='utf-8')
-    return xml
+    blob = ' '.join(re.findall(r'text="([^"]*)"', xml) + re.findall(r'content-desc="([^"]*)"', xml))
+    print('LABELS[%s] %s' % (name, blob[:600]), flush=True)
+    return xml, blob
 
 
-def labels(xml):
-    texts = re.findall(r'text="([^"]*)"', xml) + re.findall(r'content-desc="([^"]*)"', xml)
-    return ' '.join(texts)
-
-
-def tap_label(xml, want):
+def tap_label(want):
+    xml, _ = dump('tap-lookup.xml')
     for m in re.finditer(r'<node[^>]*>', xml):
         tag = m.group(0)
         text = re.search(r'text="([^"]*)"', tag)
@@ -43,65 +45,86 @@ def tap_label(xml, want):
         if want in label and bounds:
             x1, y1, x2, y2 = map(int, bounds.groups())
             adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-            print('TAP_LABEL', label)
+            print('TAP_LABEL', label, flush=True)
             return True
     return False
 
 
-def tap_prayer_slot():
+def tap_slot(fraction):
     size = adb('shell', 'wm', 'size')
     m = re.search(r'(\d+)x(\d+)', size)
     if not m:
         return False
     w, h = int(m.group(1)), int(m.group(2))
-    adb('shell', 'input', 'tap', str(w * 3 // 10), str(h - h // 30))
-    print('TAP_SLOT', w, h)
+    adb('shell', 'input', 'tap', str(int(w * fraction)), str(h - max(20, h // 30)))
+    print('TAP_SLOT', fraction, w, h, flush=True)
     return True
 
 
-def screen_problems(xml):
-    blob = labels(xml)
-    problems = []
-    if 'طريقة غير محددة' in blob or 'no method chosen' in blob:
-        problems.append('method row still says "no method chosen"')
-    if 'تعذر حساب المواقيت' in blob or 'Could not calculate' in blob:
-        problems.append('calculation error message still on screen')
-    if 'الهيئة المصرية العامة للمساحة' not in blob:
-        problems.append('the Egyptian method is not named on screen')
-    for ar, key in (('الفجر', 'fajr'), ('الظهر', 'dhuhr'), ('العصر', 'asr'),
-                    ('المغرب', 'maghrib'), ('العشاء', 'isha')):
-        if ar not in blob:
-            problems.append('prayer row missing: ' + key)
-    if len(re.findall(r'\b(\d{1,2}:\d{2})\s*(ص|م|AM|PM)\b', blob)) < 5:
-        problems.append('fewer than five clock times drawn')
-    return problems
+def prayer_rows(blob):
+    return [ar for ar in ('الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء') if ar in blob]
 
 
 def main():
-    adb('shell', 'am', 'force-stop', 'com.quran.trial')
-    adb('shell', 'am', 'start', '-n', 'com.quran.trial/.MainActivity')
+    adb('shell', 'wm', 'size', '1080x1920')
+    adb('shell', 'wm', 'density', '420')
+    time.sleep(2)
+    adb('shell', 'am', 'force-stop', PKG)
+    adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity')
     time.sleep(20)
-    xml = dump('home.xml')
-    reached = tap_label(xml, 'المواقيت')
-    if not reached:
-        print('NAV_LABEL not in the tree, tapping the prayer slot')
-        tap_prayer_slot()
-    time.sleep(15)
-    xml = dump('prayer-times.xml')
-    problems = screen_problems(xml)
-    if problems:
-        print('RETRY after the screen settles')
-        time.sleep(15)
-        xml = dump('prayer-times-retry.xml')
-        problems = screen_problems(xml)
+
+    # reach the prayer screen: by its nav label, else the second slot of the bottom bar
+    if not tap_label('المواقيت'):
+        tap_slot(0.3)
+    time.sleep(8)
+    xml, blob = dump('prayer-before-location.xml')
+
+    # the app asks the user for a location before it can compute: use the phone's
+    for _ in range(3):
+        if prayer_rows(blob):
+            break
+        if tap_label('استخدام موقع الهاتف') or tap_label('Use the phone'):
+            print('TAPPED use phone location', flush=True)
+        elif tap_label('المواقيت'):
+            print('TAPPED prayer tab again', flush=True)
+        else:
+            print('NO_LOCATION_PROMPT found', flush=True)
+            break
+        time.sleep(12)
+        xml, blob = dump('prayer-after-location.xml')
+
+    # wait for the list to fill
+    for _ in range(6):
+        if len(prayer_rows(blob)) >= 5:
+            break
+        time.sleep(10)
+        xml, blob = dump('prayer-wait.xml')
+
     shot = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True)
     (SHOTS / 'prayer-times.png').write_bytes(shot.stdout)
     (SHOTS / 'logcat.txt').write_text(adb('logcat', '-d'), encoding='utf-8')
+
+    problems = []
+    if 'طريقة غير محددة' in blob or 'no method chosen' in blob:
+        problems.append('the method row still says no method chosen')
+    if 'تعذر حساب المواقيت' in blob or 'Could not calculate' in blob:
+        problems.append('the calculation error message is on screen')
+    if 'الهيئة المصرية العامة للمساحة' not in blob:
+        problems.append('the Egyptian method is not named on screen')
+    rows = prayer_rows(blob)
+    for ar in ('الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'):
+        if ar not in rows:
+            problems.append('prayer row missing: ' + ar)
+    clocks = re.findall(r'\b(\d{1,2}:\d{2})\s*(ص|م|AM|PM)\b', blob)
+    if len(clocks) < 5:
+        problems.append('fewer than five clock times drawn (%d)' % len(clocks))
+    print('CLOCKS', clocks, flush=True)
+
     if problems:
         for p in problems:
-            print('PRAYER_FAIL', p)
+            print('PRAYER_FAIL', p, flush=True)
         sys.exit(1)
-    print('PRAYER_OK the screen computed with the default method and all five prayers')
+    print('PRAYER_OK rows=%s clocks=%d' % (','.join(rows), len(clocks)), flush=True)
 
 
 main()
