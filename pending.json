@@ -1,0 +1,9 @@
+{
+  "apk": "rehearsal-local-v35.apk",
+  "sha256": "d1b20d45146aa8eb0e7c9d3eb266516193c97e33e36697a5ec3899feb5b29b21",
+  "size": 4471841,
+  "versionCode": 35,
+  "versionName": "0.9.5-zad-review",
+  "previous": "zad-al-rouh-v35.apk",
+  "promote": false
+}
