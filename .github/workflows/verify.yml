@@ -25,8 +25,8 @@ jobs:
           d = json.loads(pathlib.Path('pending.json').read_text(encoding='utf-8'))
           url = d['apkUrl']
           print('APK_URL', url)
-          urllib.request.urlretrieve(url, 'out/quran-trial.apk')
-          p = pathlib.Path('out/quran-trial.apk')
+          urllib.request.urlretrieve(url, 'in.apk')
+          p = pathlib.Path('in.apk')
           h = hashlib.sha256(p.read_bytes()).hexdigest()
           print('DOWNLOADED bytes', p.stat().st_size, 'sha256', h)
           if h != d['sha256']:
@@ -35,6 +35,27 @@ jobs:
               sys.exit('size mismatch: downloaded %d, descriptor %d' % (p.stat().st_size, int(d['size'])))
           print('DESCRIPTOR_MATCHES_DOWNLOADED_APK')
           PY
+      - name: Sign with the release key
+        env:
+          KSTORE_B64: ${{ secrets.KSTORE_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          printf '%s' "$KSTORE_B64" | base64 -d > release.jks
+          zip -q -d in.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
+          "$BT/zipalign" -f 4 in.apk aligned.apk
+          "$BT/apksigner" sign --ks release.jks --ks-key-alias quran --ks-pass "pass:$KS_PASS" --key-pass "pass:$KEY_PASS" --out out/quran-trial.apk aligned.apk
+          rm -f release.jks in.apk aligned.apk
+          "$BT/apksigner" verify out/quran-trial.apk && echo APK_VERIFY_OK
+          FPR=$("$BT/apksigner" verify --print-certs out/quran-trial.apk | grep -i 'SHA-256 digest' | head -1 | awk '{print $NF}')
+          echo "signed cert sha256: $FPR"
+          if [ "$FPR" != "fd5d7752b557658899bb404093de53c1f0fc79eaf52b711cfe9fb2caa57c5feb" ]; then
+            echo "SIGNED WITH THE WRONG KEY"
+            exit 1
+          fi
+          sha256sum out/quran-trial.apk | tee shots/signed-apk.sha256
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -60,18 +81,6 @@ jobs:
             adb emu geo fix 31.2089 30.0131
             adb logcat -c
             python3 harness/prove_prayer.py
-      - name: Attach the proof frame to the release
-        if: success()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, pathlib
-          d = json.loads(pathlib.Path('pending.json').read_text(encoding='utf-8'))
-          pathlib.Path('tag.txt').write_text(d.get('tag') or 'v36', encoding='utf-8')
-          PY
-          gh release upload "$(cat tag.txt)" shots/prayer-times.png --clobber && echo PROOF_FRAME_ATTACHED
       - name: Keep the frame and the log
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,24 +92,27 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, pathlib, sys
+          import hashlib, json, os, pathlib, shutil, sys
           d = json.loads(pathlib.Path('pending.json').read_text(encoding='utf-8'))
           if not d.get('promote'):
               print('promote is false: verification only, version.json untouched')
               sys.exit(0)
+          apk = pathlib.Path('out/quran-trial.apk')
+          name = 'zad-al-rouh-v%d.apk' % int(d['versionCode'])
+          shutil.copyfile(apk, name)
+          sha = hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()
           v = {'versionCode': int(d['versionCode']), 'versionName': d['versionName'],
-               'notes': d.get('notes', ''), 'sha256': d['sha256'], 'size': int(d['size']),
-               'apkUrl': d['apkUrl']}
+               'notes': d.get('notes', ''), 'sha256': sha, 'size': pathlib.Path(name).stat().st_size,
+               'apkUrl': 'https://raw.githubusercontent.com/%s/%s/%s' % (os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_REF_NAME'], name)}
           pathlib.Path('version.json').write_text(json.dumps(v, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-          print('version.json written for', v['versionName'], 'versionCode', v['versionCode'])
-          print('apkUrl', v['apkUrl'])
+          print('version.json written for', v['versionName'], 'versionCode', v['versionCode'], 'sha', sha)
           PY
           git config user.name "zad-build"
           git config user.email "build@aelgeneral74-cmd.local"
-          git add version.json
+          git add -A version.json 'zad-al-rouh-v*.apk'
           if git diff --cached --quiet; then
-            echo 'version.json already current'
+            echo 'nothing to publish'
           else
-            git commit -m "publish 0.9.6 after a green verify"
+            git commit -m "publish 0.9.6, signed with the release key, after a green verify"
             git push
           fi
