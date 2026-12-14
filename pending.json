@@ -1,9 +1,9 @@
 {
-  "apk": "rehearsal-local-v35.apk",
-  "sha256": "d1b20d45146aa8eb0e7c9d3eb266516193c97e33e36697a5ec3899feb5b29b21",
-  "size": 4471841,
-  "versionCode": 35,
-  "versionName": "0.9.5-zad-review",
-  "previous": "zad-al-rouh-v35.apk",
-  "promote": false
+  "apkUrl": "https://github.com/aelgeneral74-cmd/zad-al-rouh-updates/releases/download/v36/zad-al-rouh-v36.apk",
+  "sha256": "d7f8194a958d6f3ad3bf830770bac0bb0d1a72db37494d8ba4709117bc4ffc23",
+  "size": 4475937,
+  "versionCode": 36,
+  "versionName": "0.9.6-zad",
+  "promote": true,
+  "notes": "• المواقيت بتتحسب على طول من غير ما تختار طريقة حساب، والافتراضي الهيئة المصرية العامة للمساحة\n• تقدر تغيّر طريقة الحساب من شاشة المواقيت نفسها بالضغط على اسمها\n• اختيار الطريقة من الإعدادات بيتحفظ فورًا وبيغيّر المواقيت على طول"
 }
