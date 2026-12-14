@@ -12,10 +12,14 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare the evidence folder
+        run: |
+          mkdir -p shots
+          echo "run ${GITHUB_RUN_ID} of ${GITHUB_SHA}" > shots/run.txt
       - name: Fetch the exact APK the descriptor names
         run: |
           set -euo pipefail
-          mkdir -p out shots
+          mkdir -p out
           python3 - <<'PY'
           import hashlib, json, pathlib, sys, urllib.request
           d = json.loads(pathlib.Path('pending.json').read_text(encoding='utf-8'))
@@ -53,15 +57,7 @@ jobs:
             adb shell pm grant com.quran.trial android.permission.ACCESS_COARSE_LOCATION || true
             adb emu geo fix 31.2089 30.0131
             adb logcat -c
-            adb shell am start -n com.quran.trial/.MainActivity
-            sleep 20
-            python3 harness/tap_text.py "المواقيت"
-            sleep 12
-            adb shell uiautomator dump /sdcard/prayer.xml
-            adb shell cat /sdcard/prayer.xml > shots/prayer-times.xml
-            adb exec-out screencap -p > shots/prayer-times.png
-            adb logcat -d > shots/logcat.txt || true
-            python3 harness/check_prayer.py shots/prayer-times.xml
+            python3 harness/prove_prayer.py
       - name: Keep the frame and the log
         if: always()
         uses: actions/upload-artifact@v4
