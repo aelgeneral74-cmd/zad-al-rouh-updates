@@ -1,8 +1,8 @@
 {
-  "versionCode": 36,
-  "versionName": "0.9.6-zad",
-  "notes": "• المواقيت بتتحسب على طول من غير ما تختار طريقة حساب، والافتراضي الهيئة المصرية العامة للمساحة\n• تقدر تغيّر طريقة الحساب من شاشة المواقيت نفسها بالضغط على اسمها\n• اختيار الطريقة من الإعدادات بيتحفظ فورًا وبيغيّر المواقيت على طول",
-  "sha256": "fff39c892a4cca22d4cedf66fca7e47188c7005b3fa68fa7096a8699424390a0",
+  "versionCode": 37,
+  "versionName": "0.9.7-zad",
+  "notes": "• النوافذ بتظهر بنفس ألوان التطبيق في الوضع الداكن، مش نافذة بيضاء على شاشة غامقة\n• أرقام الذكر ومراجعه كلها أرقام عربية في الواجهة العربية، ومفيش خلط بين العربي والإنجليزي\n• المواقيت بتتحسب على طول من غير ما تختار طريقة حساب، والافتراضي الهيئة المصرية العامة للمساحة",
+  "sha256": "942d6622faeada46d35815c14c6b161f2a91af20fb3c9a9901e0b0251c5808ce",
   "size": 4475937,
-  "apkUrl": "https://github.com/aelgeneral74-cmd/zad-al-rouh-updates/releases/download/v36-oldkey/zad-al-rouh-v36-oldkey.apk"
+  "apkUrl": "https://github.com/aelgeneral74-cmd/zad-al-rouh-updates/releases/download/v37-oldkey/zad-al-rouh-v37-oldkey.apk"
 }
