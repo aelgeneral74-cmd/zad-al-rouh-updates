@@ -1,10 +1,10 @@
 """Prove the prayer-times screen computes on an installed APK.
 
-Sets a phone-sized screen, opens the app, reaches the prayer screen, uses the
-phone's location the way a user would, then asserts the screen names the
-calculation method and shows all five prayers with clock times. Writes its
-dumps, a screenshot and the logcat into shots/, and prints what it saw so a
-failure is readable from the run log.
+Grants the permissions the app asks for, opens it, dismisses any system dialog,
+reaches the prayer screen, uses the phone's location the way a user would, then
+asserts the screen names the calculation method and shows all five prayers with
+clock times. Writes dumps, a screenshot and the logcat into shots/, and prints
+what it saw so a failure is readable from the run log.
 """
 import pathlib
 import re
@@ -15,6 +15,9 @@ import time
 SHOTS = pathlib.Path('shots')
 SHOTS.mkdir(exist_ok=True)
 PKG = 'com.quran.trial'
+PERMS = ('android.permission.ACCESS_FINE_LOCATION',
+         'android.permission.ACCESS_COARSE_LOCATION',
+         'android.permission.POST_NOTIFICATIONS')
 
 
 def adb(*args, timeout=180):
@@ -30,7 +33,7 @@ def dump(name):
     xml = adb('shell', 'cat', '/sdcard/ui.xml')
     (SHOTS / name).write_text(xml, encoding='utf-8')
     blob = ' '.join(re.findall(r'text="([^"]*)"', xml) + re.findall(r'content-desc="([^"]*)"', xml))
-    print('LABELS[%s] %s' % (name, blob[:600]), flush=True)
+    print('LABELS[%s] %s' % (name, blob[:500]), flush=True)
     return xml, blob
 
 
@@ -56,9 +59,19 @@ def tap_slot(fraction):
     if not m:
         return False
     w, h = int(m.group(1)), int(m.group(2))
-    adb('shell', 'input', 'tap', str(int(w * fraction)), str(h - max(20, h // 30)))
+    adb('shell', 'input', 'tap', str(int(w * fraction)), str(h - max(24, h // 28)))
     print('TAP_SLOT', fraction, w, h, flush=True)
     return True
+
+
+def clear_dialogs():
+    for _ in range(4):
+        xml, blob = dump('dialogs.xml')
+        if 'Allow' in blob or 'OK' in blob or 'السماح' in blob:
+            if tap_label('Allow') or tap_label('السماح') or tap_label('OK'):
+                time.sleep(2)
+                continue
+        return
 
 
 def prayer_rows(blob):
@@ -66,21 +79,20 @@ def prayer_rows(blob):
 
 
 def main():
-    adb('shell', 'wm', 'size', '1080x1920')
-    adb('shell', 'wm', 'density', '420')
-    time.sleep(2)
+    for perm in PERMS:
+        print('GRANT', perm, adb('shell', 'pm', 'grant', PKG, perm).strip(), flush=True)
     adb('shell', 'am', 'force-stop', PKG)
     adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity')
     time.sleep(20)
+    clear_dialogs()
 
-    # reach the prayer screen: by its nav label, else the second slot of the bottom bar
     if not tap_label('المواقيت'):
         tap_slot(0.3)
-    time.sleep(8)
+    time.sleep(10)
+    clear_dialogs()
     xml, blob = dump('prayer-before-location.xml')
 
-    # the app asks the user for a location before it can compute: use the phone's
-    for _ in range(3):
+    for _ in range(4):
         if prayer_rows(blob):
             break
         if tap_label('استخدام موقع الهاتف') or tap_label('Use the phone'):
@@ -88,12 +100,12 @@ def main():
         elif tap_label('المواقيت'):
             print('TAPPED prayer tab again', flush=True)
         else:
-            print('NO_LOCATION_PROMPT found', flush=True)
+            print('NO_PROMPT_FOUND', flush=True)
             break
         time.sleep(12)
+        clear_dialogs()
         xml, blob = dump('prayer-after-location.xml')
 
-    # wait for the list to fill
     for _ in range(6):
         if len(prayer_rows(blob)) >= 5:
             break
