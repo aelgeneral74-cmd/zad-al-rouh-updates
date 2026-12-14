@@ -60,6 +60,18 @@ jobs:
             adb emu geo fix 31.2089 30.0131
             adb logcat -c
             python3 harness/prove_prayer.py
+      - name: Attach the proof frame to the release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          d = json.loads(pathlib.Path('pending.json').read_text(encoding='utf-8'))
+          pathlib.Path('tag.txt').write_text(d.get('tag') or 'v36', encoding='utf-8')
+          PY
+          gh release upload "$(cat tag.txt)" shots/prayer-times.png --clobber && echo PROOF_FRAME_ATTACHED
       - name: Keep the frame and the log
         if: always()
         uses: actions/upload-artifact@v4
